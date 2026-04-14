@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <div th:fragment="ai-summary-result" class="summary-box">
+        <h4 style="color: var(--accent); margin-bottom: 0.5rem;">✨ AI Summary</h4>
+        <p th:text="${email.summary != null ? email.summary : 'Summary generated successfully.'}"></p>
+    </div>
+</body>
+</html>

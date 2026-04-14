@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <div id="ai-reply-result-container" th:fragment="ai-reply-result" class="space-y-6 p-1 rounded-[40px] animate-in slide-in-from-top-4 duration-500">
+        
+        <div class="px-4 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <i data-lucide="pen-tool" class="w-4 h-4 text-accent"></i>
+                <span class="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Draft Construction</span>
+            </div>
+            <button onclick="const t = document.getElementById('current-draft-text'); t.select(); document.execCommand('copy'); this.innerHTML='<span class=\'flex items-center gap-1\'><i data-lucide=\'check\' class=\'w-3 h-3\'></i> Captured</span>'; setTimeout(() => this.innerHTML='<span class=\'flex items-center gap-1\'><i data-lucide=\'copy\' class=\'w-3 h-3\'></i> Capture Draft</span>', 2000)"
+                    class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[10px] font-bold text-zinc-300 transition-colors uppercase tracking-widest flex items-center gap-1">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                Capture Draft
+            </button>
+        </div>
+        
+        <div class="glass-panel p-8 rounded-[32px] border-accent/20 bg-accent/[0.02]">
+            <!-- Advanced Signal Editor -->
+            <textarea id="current-draft-text" 
+                      name="currentDraft"
+                      th:text="${email.suggestedReply}"
+                      rows="8"
+                      class="w-full bg-transparent border-none text-zinc-100 font-medium text-lg leading-relaxed focus:ring-0 resize-none scrollbar-hide"
+                      placeholder="Developing signal response..."></textarea>
+            
+            <!-- Iterative Optimization Layer -->
+            <div class="mt-8 pt-8 border-t border-white/5 space-y-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-2 h-2 rounded-full bg-accent"></div>
+                    <span class="text-xs font-black uppercase tracking-widest text-zinc-400">Signal Optimization</span>
+                </div>
+                
+                <div class="flex gap-2">
+                    <div class="relative flex-1 group">
+                        <i data-lucide="command" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-600 group-focus-within:text-accent transition-colors"></i>
+                        <input type="text" 
+                               id="refinement-input"
+                               name="feedback"
+                               placeholder="Enter refinement logic (e.g. 'more authoritative', 'shorter')..."
+                               class="w-full pl-12 pr-4 h-14 bg-zinc-950/50 border border-white/5 rounded-2xl text-sm font-medium text-zinc-200 focus:outline-none focus:border-accent/40 focus:ring-4 focus:ring-accent/10 transition-all">
+                    </div>
+                    
+                    <button class="shrink-0 h-14 px-8 rounded-2xl bg-accent hover:bg-accent-bright text-white font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-accent/20"
+                            th:hx-post="@{/email/{index}/refine(index=${index})}"
+                            hx-include="#current-draft-text, #refinement-input"
+                            hx-target="#ai-reply-result-container"
+                            hx-swap="outerHTML"
+                            hx-indicator="#refine-spinner">
+                        Optimize
+                    </button>
+                </div>
+                
+                <div id="refine-spinner" class="htmx-indicator flex items-center justify-center gap-2 text-accent text-xs font-bold animate-pulse py-2">
+                    <i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i>
+                    Recalibrating response...
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // Re-init icons for this fragment
+            lucide.createIcons();
+        </script>
+    </div>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <div th:fragment="email-detail" id="drawer-root" class="fixed inset-0 z-[1000] flex justify-end transition-all duration-75" style="position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: flex-end;">
+        <!-- Backdrop Backdrop -->
+        <div class="absolute inset-0 bg-zinc-950/60 backdrop-blur-sm animate-in fade-in duration-300" onclick="closeModal()"></div>
+        
+        <!-- Drawer Body -->
+        <div class="relative w-full max-w-4xl h-full bg-zinc-900 border-l border-white/10 shadow-[-20px_0_60px_rgba(0,0,0,0.8)] flex flex-col transform transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] translate-x-0">
+            
+            <!-- Header -->
+            <header class="h-20 shrink-0 px-8 flex items-center justify-between border-b border-white/5 bg-zinc-900/50 backdrop-blur-md sticky top-0 z-10">
+                <div class="flex items-center gap-4">
+                    <button onclick="closeModal()" class="w-10 h-10 rounded-full hover:bg-white/5 flex items-center justify-center transition-colors">
+                        <i data-lucide="x" class="w-6 h-6 text-zinc-400"></i>
+                    </button>
+                    <div class="h-6 w-px bg-white/10"></div>
+                    <span class="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">dubMAIL Intelligence</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div th:class="'px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest text-white shadow-lg ' + (${email.priorityLevel == 'CRITICAL' ? 'bg-red-500 shadow-red-500/20' : (email.priorityLevel == 'HIGH' ? 'bg-orange-500 shadow-orange-500/20' : (email.priorityLevel == 'MEDIUM' ? 'bg-yellow-500 shadow-yellow-500/20' : 'bg-green-500 shadow-green-500/20'))})" th:text="${email.priorityLevel}">PRIORITY</div>
+                </div>
+            </header>
+
+            <!-- Scrollable Content -->
+            <div class="flex-1 overflow-y-auto scrollbar-hide p-10 flex flex-col gap-10">
+                
+                <!-- Title and Meta -->
+                <div class="space-y-6">
+                    <h1 th:text="${email.subject}" class="text-4xl font-extrabold tracking-tight text-white leading-[1.1]">Email Intelligence Summary</h1>
+                    
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-accent to-accent-bright flex items-center justify-center text-xl font-black text-white" th:text="${#strings.substring(email.senderName != null && !email.senderName.isBlank() ? email.senderName : '?', 0, 1).toUpperCase()}">?</div>
+                        <div>
+                            <div th:text="${email.senderName}" class="text-lg font-bold text-zinc-100 leading-tight">Identity Undefined</div>
+                            <div th:text="${email.sender}" class="text-xs font-medium text-zinc-500">source_signal@origination.net</div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                         <div th:class="'px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest border ' + (${email.category == 'work' ? 'bg-accent/10 border-accent/20 text-accent' : (email.category == 'finance' ? 'bg-yellow-500/10 border-yellow-500/20 text-yellow-500' : (email.category == 'legal' ? 'bg-red-500/10 border-red-500/20 text-red-500' : 'bg-zinc-700/10 border-white/10 text-zinc-400'))})" th:text="${email.category}">Segment</div>
+                         <div th:each="tag : ${email.tags}" th:text="${tag}" class="px-3 py-1 rounded-lg text-[10px] font-bold text-zinc-500 border border-white/5 bg-white/[0.02]">#TAG</div>
+                    </div>
+                </div>
+
+                <!-- Action Required -->
+                <div th:if="${email.isActionRequired()}" class="p-6 rounded-3xl bg-red-500/10 border border-red-500/20 flex gap-4 items-start">
+                    <div class="w-10 h-10 shrink-0 rounded-2xl bg-red-500/20 flex items-center justify-center">
+                        <i data-lucide="alert-triangle" class="w-6 h-6 text-red-500"></i>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-black uppercase tracking-widest text-red-500 mb-1">Critical Intervention Needed</div>
+                        <div th:text="${email.suggestedAction}" class="text-zinc-100 font-bold leading-relaxed">Describe required action...</div>
+                    </div>
+                </div>
+
+                <!-- AI Summary Nebula -->
+                <div id="ai-summary-container">
+                    <div th:if="${email.summary != null}" class="relative p-8 rounded-[32px] overflow-hidden group">
+                        <!-- Animated Backdrop -->
+                        <div class="absolute inset-0 bg-gradient-to-br from-accent/20 to-blue-500/10 group-hover:from-accent/30 transition-all duration-700"></div>
+                        <div class="absolute -top-24 -right-24 w-60 h-60 bg-accent/20 rounded-full blur-[80px] animate-pulse"></div>
+                        <div class="absolute -bottom-24 -left-24 w-60 h-60 bg-blue-500/10 rounded-full blur-[80px] animate-pulse"></div>
+                        
+                        <div class="relative">
+                            <div class="flex items-center gap-2 mb-4">
+                                <i data-lucide="sparkles" class="w-4 h-4 text-accent"></i>
+                                <span class="text-xs font-black uppercase tracking-widest text-accent-bright">Intelligence Synthesis</span>
+                            </div>
+                            <p th:text="${email.summary}" class="text-lg font-medium text-zinc-100 leading-relaxed italic">Summarizing signal content for rapid consumption...</p>
+                        </div>
+                    </div>
+                    
+                    <div th:if="${email.summary == null}" 
+                         th:hx-post="@{/email/{index}/summarize(index=${index})}"
+                         hx-target="#ai-summary-container"
+                         hx-swap="innerHTML"
+                         hx-indicator="#summary-loader"
+                         class="p-8 rounded-[32px] border-2 border-dashed border-white/10 hover:border-accent/40 flex flex-col items-center justify-center gap-4 cursor-pointer transition-colors group">
+                        <div class="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center group-hover:bg-accent/10 transition-colors">
+                            <i data-lucide="wand-2" class="w-6 h-6 text-zinc-500 group-hover:text-accent"></i>
+                        </div>
+                        <span class="text-sm font-bold text-zinc-500 group-hover:text-zinc-200">Generate Signal Synthesis</span>
+                        <div id="summary-loader" class="htmx-indicator animate-spin text-accent">
+                            <i data-lucide="loader-2" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Drafting Section -->
+                <div id="ai-reply-container" class="space-y-4">
+                    <div th:if="${email.suggestedReply == null}">
+                        <button class="w-full h-16 rounded-[24px] bg-zinc-100 hover:bg-white text-zinc-950 font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 transition-all"
+                                th:hx-post="@{/email/{index}/reply(index=${index})}"
+                                hx-target="#ai-reply-container"
+                                hx-swap="innerHTML"
+                                hx-indicator="#reply-loader">
+                            <i data-lucide="message-square-plus" class="w-5 h-5"></i>
+                            Construct Intelligence Draft
+                            <span id="reply-loader" class="htmx-indicator ml-2 animate-spin"><i data-lucide="loader-2" class="w-4 h-4"></i></span>
+                        </button>
+                    </div>
+                    <div th:if="${email.suggestedReply != null}">
+                        <div th:replace="~{fragments/ai-reply-result :: ai-reply-result}"></div>
+                    </div>
+                </div>
+
+                <!-- Signal Source (Body) -->
+                <div class="space-y-6 pt-10 border-t border-white/5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Native Signal Stream</span>
+                    </div>
+
+                    <div th:if="${email.bodyHtml != null}" class="rounded-3xl border border-white/10 overflow-hidden bg-white shadow-inner">
+                        <iframe th:srcdoc="${email.bodyHtml}" class="w-full min-h-[600px] border-none"
+                                sandbox="allow-popups allow-popups-to-escape-sandbox allow-scripts"
+                                onload="try { this.style.height = this.contentWindow.document.body.scrollHeight + 'px'; } catch(e) {}"></iframe>
+                    </div>
+
+                    <div th:if="${email.bodyHtml == null}" 
+                         class="p-8 rounded-3xl bg-zinc-950/50 border border-white/5 text-zinc-400 font-mono text-sm leading-relaxed whitespace-pre-wrap"
+                         th:text="${email.bodyText}">
+                    </div>
+                </div>
+
+                <!-- Bottom Spacer for Over-scrolling -->
+                <div class="h-20"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AJAX Return Fragments -->
+    <div th:fragment="ai-summary-result" th:if="${email != null && email.summary != null}" class="animate-in zoom-in duration-500">
+         <div class="relative p-8 rounded-[32px] overflow-hidden group">
+            <div class="absolute inset-0 bg-gradient-to-br from-accent/20 to-blue-500/10 group-hover:from-accent/30 transition-all duration-700"></div>
+            <div class="absolute -top-24 -right-24 w-60 h-60 bg-accent/20 rounded-full blur-[80px] animate-pulse"></div>
+            <div class="relative">
+                <div class="flex items-center gap-2 mb-4">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-accent"></i>
+                    <span class="text-xs font-black uppercase tracking-widest text-accent-bright">Intelligence Synthesis</span>
+                </div>
+                <p th:text="${email.summary}" class="text-lg font-medium text-zinc-100 leading-relaxed italic">Summarizing signal content...</p>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
